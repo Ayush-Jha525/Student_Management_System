@@ -1,4 +1,9 @@
 import java.util.*;
+//For File MAnagement System   
+import java.io.FileReader; //used for Reading
+import java.io.BufferedReader; //used for Reading   
+import java.io.FileWriter; //used for Writing
+import java.io.IOException; //used for File Exception Handling
 
 public class StudentManagementSystem {
     static class Student {
@@ -26,8 +31,70 @@ public class StudentManagementSystem {
     }
 
     static class ManagementSystem {
-        ArrayList<Student> studentRecord = new ArrayList<>();
+        ArrayList<Student> studentRecord;
 
+        // Constructor
+        public ManagementSystem() {
+            studentRecord = new ArrayList<>();
+            loadDataFromFile();
+        }
+        // File Methods
+
+        // 1. Loads All the data from the csv file
+        public void loadDataFromFile() {
+            String line;
+            try (BufferedReader reader = new BufferedReader(new FileReader("src/StudentsData.csv"))) {
+                while ((line = reader.readLine()) != null) {
+                    String[] fileData = line.split(",");
+
+                    // If the data is invalid
+                    if (fileData.length != 7) {
+                        continue;
+                    }
+
+                    Student data = new Student();
+
+                    data.id = Integer.parseInt(fileData[0].trim());
+                    data.name = fileData[1].trim();
+                    data.age = Integer.parseInt(fileData[2].trim());
+                    data.gender = fileData[3].trim();
+                    data.course = fileData[4].trim();
+                    data.marks = Double.parseDouble(fileData[5].trim());
+                    data.email = fileData[6].trim();
+
+                    studentRecord.add(data);
+                }
+            } catch (IOException e) {
+                System.out.println("No existing student data found.");
+            }
+        }
+
+        // 2. Writes all Data to the file
+        public void writeDataToFile() {
+            try {
+                FileWriter writer = new FileWriter("src/StudentsData.csv");
+
+                for (Student data : studentRecord) {
+                    StringBuilder stringData = new StringBuilder();
+
+                    stringData.append(data.id + ",");
+                    stringData.append(data.name + ",");
+                    stringData.append(data.age + ",");
+                    stringData.append(data.gender + ",");
+                    stringData.append(data.course + ",");
+                    stringData.append(data.marks + ",");
+                    stringData.append(data.email + "\n");
+
+                    writer.write(stringData.toString());
+                }
+                writer.close();
+
+            } catch (IOException e) {
+                System.out.println("Error while Writing student Data !!");
+            }
+        }
+
+        // User methods
         // 1. Add Student
         public void add(Student data) {
             // ***check for duplicate ids */
@@ -229,6 +296,127 @@ public class StudentManagementSystem {
                 System.out.println("-> No Student Found above this marks !!");
             }
         }
+
+        // 12. Exit Program
+        public void exitProgram() {
+            writeDataToFile();
+        }
+
+        // Takes user input
+        public Student takeUserInput() {
+            Scanner sc = new Scanner(System.in);
+
+            Student data = new Student();
+
+            // Input ID
+            while (true) {
+                try {
+                    System.out.print("Enter Student id : ");
+                    data.id = Integer.parseInt(sc.nextLine());
+                    // valid id check
+                    while (data.id <= 0) {
+                        System.out.print("Enter a Valid Student id : ");
+                        data.id = Integer.parseInt(sc.nextLine());
+                    }
+                    break;
+                } catch (NumberFormatException e) {
+                    System.out.println("Student ID must be a Integer !!");
+                }
+            }
+
+            // Input Name
+            System.out.print("Enter Student Name : ");
+            data.name = sc.nextLine().trim(); // Remove leading and trailing spaces
+
+            // Valid name pattern using regex:
+            // 1. [a-zA-Z]+ -> First word must contain one or more letters.
+            // 2. ( [a-zA-Z]+) -> A single space followed by another word containing
+            // letters.
+            // 3. * -> Allows the second pattern to repeat zero or more times.
+            // This supports names with multiple words.
+
+            while (!data.name.matches("[a-zA-Z]+( [a-zA-Z]+)*")) {
+                System.out.print("Enter a Valid Student Name : ");
+                data.name = sc.nextLine().trim();
+            }
+
+            // Input Age
+            while (true) {
+                try {
+                    System.out.print("Enter Student Age : ");
+                    data.age = Integer.parseInt(sc.nextLine());
+                    // valid age
+                    while (data.age < 1 || data.age > 150) {
+                        System.out.print("Enter a Valid Student Age : ");
+                        data.age = Integer.parseInt(sc.nextLine());
+                    }
+                    break;
+                } catch (NumberFormatException e) {
+                    System.out.println("Age must be a Integer !!");
+                }
+            }
+
+            // Input Gender
+            System.out.print("Enter Student Gender(Male/Female/Other) : ");
+            data.gender = sc.nextLine().trim();
+            // valid gender
+            while (!data.gender.equalsIgnoreCase("Male")
+                    && !data.gender.equalsIgnoreCase("Female")
+                    && !data.gender.equalsIgnoreCase("Other")) {
+                System.out.print("Enter a Valid Gender : ");
+                data.gender = sc.nextLine().trim();
+            }
+
+            // Input Course
+            System.out.print("Enter Course : ");
+            data.course = sc.nextLine().trim();
+            // valid course
+            while (data.course.isEmpty()) {
+                System.out.print("Enter a Valid Course : ");
+                data.course = sc.nextLine().trim();
+            }
+
+            // Input Marks
+            while (true) {
+                try {
+                    System.out.print("Enter Student Marks(0-100) : ");
+                    data.marks = Double.parseDouble(sc.nextLine());
+                    // valid marks
+                    while (data.marks < 0 || data.marks > 100) {
+                        System.out.print("Enter Marks between(0 - 100) : ");
+                        data.marks = Double.parseDouble(sc.nextLine());
+                    }
+                    break;
+                } catch (NumberFormatException e) {
+                    System.out.println("Student marks must be a Whole number !!");
+                }
+            }
+
+            // Input Email
+            System.out.print("Enter Student Email : ");
+            data.email = sc.nextLine().trim();
+
+            // Email validation regex:
+            // ^ -> Start of the string
+            // [A-Za-z0-9+_.-]+ -> Username part: one or more letters, digits, +, _, . or -
+            // @ -> Must contain exactly one '@' separator
+            // [A-Za-z0-9.-]+ -> Domain part: one or more letters, digits, . or -
+            // \\. -> A literal dot before the domain extension
+            // [A-Za-z]{2,} -> Domain extension containing at least 2 letters (com, in, edu,
+            // org, etc.)
+            // $ -> End of the string
+
+            // Example valid emails:
+            // john123@yahoo.in
+            // test.user@college.edu
+
+            while (!data.email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
+                System.out.print("Enter a Valid Email : ");
+                data.email = sc.nextLine().trim();
+            }
+
+            return data;
+        }
     }
 
     public static void main(String[] args) {
@@ -256,77 +444,25 @@ public class StudentManagementSystem {
 
             System.out.println("-------------------------------");
 
-            System.out.print("Enter Your Choice : ");
-            int choice = sc.nextInt();
+            int choice;
+            while (true) {
+                try {
+                    System.out.print("Enter Your Choice : ");
+                    choice = Integer.parseInt(sc.nextLine());
+                    break;
+                } catch (NumberFormatException e) {
+                    System.out.println("Please Enter a Valid Integer choice !!");
+                }
+
+            }
+
             System.out.println();
 
             switch (choice) {
                 case 1:
                     System.out.println("=====Adding Student=====");
 
-                    Student data = new Student();
-
-                    System.out.print("Enter Student id : ");
-                    data.id = sc.nextInt();
-                    // valid id
-                    while (data.id <= 0) {
-                        System.out.print("Enter a Valid Student id : ");
-                        data.id = sc.nextInt();
-                    }
-
-                    System.out.print("Enter Student Name : ");
-                    sc.nextLine();
-                    data.name = sc.nextLine();
-                    // valid name
-                    while (data.name.trim().isEmpty()) {
-                        System.out.print("Enter a Valid Student Name : ");
-                        data.name = sc.nextLine();
-                    }
-
-                    System.out.print("Enter Student Age : ");
-                    data.age = sc.nextInt();
-                    // valid age
-                    while (data.age < 1 || data.age > 150) {
-                        System.out.print("Enter a Valid Student Age : ");
-                        data.age = sc.nextInt();
-                    }
-
-                    System.out.print("Enter Student Gender : ");
-                    sc.nextLine();
-                    data.gender = sc.nextLine();
-                    // valid gender
-                    while (!data.gender.equalsIgnoreCase("Male")
-                            && !data.gender.equalsIgnoreCase("Female")
-                            && !data.gender.equalsIgnoreCase("Other")) {
-                        System.out.print("Enter a Valid Student Gender : ");
-                        data.gender = sc.nextLine();
-                    }
-
-                    System.out.print("Enter Course : ");
-                    data.course = sc.nextLine();
-                    // valid course
-                    while (data.course.trim().isEmpty()) {
-                        System.out.print("Enter a Valid Course : ");
-                        data.course = sc.nextLine();
-                    }
-
-                    System.out.print("Enter Student Marks : ");
-                    data.marks = sc.nextDouble();
-                    // valid marks
-                    while (data.marks < 0 || data.marks > 100) {
-                        System.out.print("Enter a Valid Student Marks : ");
-                        data.marks = sc.nextDouble();
-                    }
-
-                    System.out.print("Enter Student Email : ");
-                    sc.nextLine();
-                    data.email = sc.nextLine();
-                    // valid email
-                    while (!data.email.contains("@") || !data.email.contains(".")) {
-                        System.out.print("Enter a Valid Student Email : ");
-                        data.email = sc.nextLine();
-                    }
-
+                    Student data = system.takeUserInput();
                     // Adding student
                     system.add(data);
 
@@ -344,11 +480,20 @@ public class StudentManagementSystem {
                 case 3:
                     System.out.println("=====Search Student=====");
 
-                    System.out.print("Enter Student id to search : ");
-                    int id = sc.nextInt();
-                    while (id <= 0) {
-                        System.out.print("Enter a Valid Student id : ");
-                        id = sc.nextInt();
+                    int id;
+                    while (true) {
+                        try {
+                            System.out.print("Enter Student id to search : ");
+                            id = Integer.parseInt(sc.nextLine());
+                            while (id <= 0) {
+                                System.out.print("Enter a Valid Student id : ");
+                                id = Integer.parseInt(sc.nextLine());
+                            }
+                            break;
+                        } catch (NumberFormatException e) {
+                            System.out.println("Please Enter a Valid Student ID !!");
+                        }
+
                     }
 
                     // Searching student details
@@ -360,68 +505,7 @@ public class StudentManagementSystem {
                 case 4:
                     System.out.println("=====Update Student Details=====");
 
-                    Student newdata = new Student();
-
-                    System.out.print("Enter Student id : ");
-                    newdata.id = sc.nextInt();
-                    // valid id
-                    while (newdata.id <= 0) {
-                        System.out.print("Enter a Valid Student id : ");
-                        newdata.id = sc.nextInt();
-                    }
-
-                    System.out.print("Enter Student Name : ");
-                    sc.nextLine();
-                    newdata.name = sc.nextLine();
-                    // valid name
-                    while (newdata.name.trim().isEmpty()) {
-                        System.out.print("Enter a Valid Student Name : ");
-                        newdata.name = sc.nextLine();
-                    }
-
-                    System.out.print("Enter Student Age : ");
-                    newdata.age = sc.nextInt();
-                    // valid age
-                    while (newdata.age < 1 || newdata.age > 150) {
-                        System.out.print("Enter a Valid Student Age : ");
-                        newdata.age = sc.nextInt();
-                    }
-
-                    System.out.print("Enter Student Gender : ");
-                    sc.nextLine();
-                    newdata.gender = sc.nextLine();
-                    // valid gender
-                    while (!newdata.gender.equalsIgnoreCase("Male")
-                            && !newdata.gender.equalsIgnoreCase("Female")
-                            && !newdata.gender.equalsIgnoreCase("Other")) {
-                        System.out.print("Enter a Valid Student Gender : ");
-                        newdata.gender = sc.nextLine();
-                    }
-
-                    System.out.print("Enter Course : ");
-                    newdata.course = sc.nextLine();
-                    // valid course
-                    while (newdata.course.trim().isEmpty()) {
-                        System.out.print("Enter a Valid Course : ");
-                        newdata.course = sc.nextLine();
-                    }
-
-                    System.out.print("Enter Student Marks : ");
-                    newdata.marks = sc.nextDouble();
-                    // valid marks
-                    while (newdata.marks < 0 || newdata.marks > 100) {
-                        System.out.print("Enter a Valid Student Marks : ");
-                        newdata.marks = sc.nextDouble();
-                    }
-
-                    System.out.print("Enter Student Email : ");
-                    sc.nextLine();
-                    newdata.email = sc.nextLine();
-                    // valid email
-                    while (!newdata.email.contains("@") || !newdata.email.contains(".")) {
-                        System.out.print("Enter a Valid Student Email : ");
-                        newdata.email = sc.nextLine();
-                    }
+                    Student newdata = system.takeUserInput();
 
                     // Updating students
                     system.update(newdata);
@@ -432,11 +516,19 @@ public class StudentManagementSystem {
                 case 5:
                     System.out.println("=====Remove Student=====");
 
-                    System.out.print("Enter Student id to delete : ");
-                    id = sc.nextInt();
-                    while (id <= 0) {
-                        System.out.print("Enter a Valid Student id : ");
-                        id = sc.nextInt();
+                    while (true) {
+                        try {
+                            System.out.print("Enter Student id to Delete : ");
+                            id = Integer.parseInt(sc.nextLine());
+                            while (id <= 0) {
+                                System.out.print("Enter a Valid Student id : ");
+                                id = Integer.parseInt(sc.nextLine());
+                            }
+                            break;
+                        } catch (NumberFormatException e) {
+                            System.out.println("Please Enter a Valid Student ID !!");
+                        }
+
                     }
 
                     // Deleting student details
@@ -481,13 +573,12 @@ public class StudentManagementSystem {
                 case 10:
                     System.out.println("=====Search Student By Name=====");
 
+                    String name;
                     System.out.print("Enter Student Name : ");
-                    sc.nextLine();
-                    String name = sc.nextLine();
-                    // valid name
-                    while (name.trim().isEmpty()) {
+                    name = sc.nextLine().trim(); // Remove leading and trailing spaces
+                    while (!name.matches("[a-zA-Z]+( [a-zA-Z]+)*")) { // name validation regex
                         System.out.print("Enter a Valid Student Name : ");
-                        name = sc.nextLine();
+                        name = sc.nextLine().trim();
                     }
 
                     system.searchByName(name);
@@ -498,12 +589,20 @@ public class StudentManagementSystem {
                 case 11:
                     System.out.println("=====Students Above Marks X=====");
 
-                    System.out.print("Enter minimum marks : ");
-                    double marks = sc.nextDouble();
-                    // valid marks
-                    while (marks < 0 || marks > 100) {
-                        System.out.print("Enter a Valid Minimum Marks : ");
-                        marks = sc.nextDouble();
+                    double marks;
+                    while (true) {
+                        try {
+                            System.out.print("Enter minimum marks : ");
+                            marks = Double.parseDouble(sc.nextLine());
+                            // valid marks
+                            while (marks < 0 || marks > 100) {
+                                System.out.print("Enter Marks between(0 - 100) : ");
+                                marks = Double.parseDouble(sc.nextLine());
+                            }
+                            break;
+                        } catch (NumberFormatException e) {
+                            System.out.println("Student marks must be a Whole number !!");
+                        }
                     }
 
                     system.studentAboveMarks(marks);
@@ -512,6 +611,7 @@ public class StudentManagementSystem {
                     System.out.println("--x--x--x--x--x--x--x--x--x--x--\n");
                     break;
                 case 12:
+                    system.exitProgram();
                     System.out.println("********** Thank You **********");
                     sc.close();
                     return;
